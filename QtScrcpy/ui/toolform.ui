@@ -41,6 +41,26 @@
     </widget>
    </item>
    <item>
+    <widget class="QPushButton" name="danmakuBtn">
+     <property name="toolTip">
+      <string>danmaku: show the timing subtitle on the mirror</string>
+     </property>
+     <property name="text">
+      <string/>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="closeDanmakuBtn">
+     <property name="toolTip">
+      <string>close danmaku</string>
+     </property>
+     <property name="text">
+      <string/>
+     </property>
+    </widget>
+   </item>
+   <item>
     <spacer name="verticalSpacer">
      <property name="orientation">
       <enum>Qt::Vertical</enum>

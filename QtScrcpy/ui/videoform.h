@@ -1,6 +1,7 @@
 #ifndef VIDEOFORM_H
 #define VIDEOFORM_H
 
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QTimer>
 #include <QWidget>
@@ -90,7 +91,17 @@ private:
     // 是否与任一屏幕的可用区域有交集（含边界相交判定）
     bool isRectOnAnyScreen(const QRect &rect) const;
 
+    // 弹幕字幕：开始计时并显示在投屏画面上
+    void startDanmaku();
+    // 弹幕字幕：关闭计时并隐藏字幕
+    void stopDanmaku();
+    // 按已计时长刷新字幕文本（每秒一次）
+    void updateDanmakuText();
+    // 根据渲染控件尺寸把字幕居中固定在画面上方
+    void layoutDanmakuLabel();
+
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
@@ -125,6 +136,11 @@ private:
     QPointer<MetalVideoWidget> m_metalWidget;
 
     QPointer<QLabel> m_fpsLabel;
+
+    // 弹幕字幕（叠加在投屏画面上），从点击“弹幕”开始每秒刷新一次计时
+    QPointer<QLabel> m_danmakuLabel;
+    QElapsedTimer m_danmakuElapsed;
+    QTimer m_danmakuTimer;
 
     //inside member
     QSize m_frameSize;

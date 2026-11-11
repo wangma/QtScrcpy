@@ -7,6 +7,7 @@
 #include <QPalette>
 #ifdef Q_OS_LINUX
 #include <QIcon>
+#include <QStandardPaths>
 #endif
 #include <QSurfaceFormat>
 #include <QTcpServer>
@@ -70,7 +71,14 @@ int main(int argc, char *argv[])
 #ifdef Q_OS_LINUX
     // Only set environment variables if they are not already set (e.g., by AppImage AppRun)
     if (qgetenv("QTSCRCPY_ADB_PATH").isEmpty()) {
-        qputenv("QTSCRCPY_ADB_PATH", "../../../QtScrcpy/QtScrcpyCore/src/third_party/adb/linux/adb");
+        // 自带的 adb 是与打包平台一致的二进制（仓库里是 x86_64），在 arm64 等平台上无法执行，
+        // 会导致启动时提示 "adb not found"，所以优先使用系统 PATH 中的 adb
+        const QString systemAdb = QStandardPaths::findExecutable("adb");
+        if (!systemAdb.isEmpty()) {
+            qputenv("QTSCRCPY_ADB_PATH", systemAdb.toLocal8Bit());
+        } else {
+            qputenv("QTSCRCPY_ADB_PATH", "../../../QtScrcpy/QtScrcpyCore/src/third_party/adb/linux/adb");
+        }
     }
     if (qgetenv("QTSCRCPY_SERVER_PATH").isEmpty()) {
         qputenv("QTSCRCPY_SERVER_PATH", "../../../QtScrcpy/QtScrcpyCore/src/third_party/scrcpy-server");

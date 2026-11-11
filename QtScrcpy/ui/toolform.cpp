@@ -87,6 +87,9 @@ void ToolForm::initStyle()
     IconHelper::Instance()->SetIcon(ui->cameraTorchBtn, QChar(0xf0eb), 15);
     IconHelper::Instance()->SetIcon(ui->cameraZoomOutBtn, QChar(0xf010), 15);
     IconHelper::Instance()->SetIcon(ui->cameraZoomInBtn, QChar(0xf00e), 15);
+    // 弹幕(评论气泡) / 关闭弹幕(叉号)
+    IconHelper::Instance()->SetIcon(ui->danmakuBtn, QChar(0xf075), 15);
+    IconHelper::Instance()->SetIcon(ui->closeDanmakuBtn, QChar(0xf00d), 15);
 }
 
 void ToolForm::updateGroupControl()
@@ -326,4 +329,15 @@ void ToolForm::on_clipboardBtn_clicked()
         return;
     }
     device->requestDeviceClipboard();
+}
+
+void ToolForm::on_danmakuBtn_clicked()
+{
+    // 由 VideoForm 负责在投屏画面上叠加计时字幕
+    emit danmakuStartRequested();
+}
+
+void ToolForm::on_closeDanmakuBtn_clicked()
+{
+    emit danmakuStopRequested();
 }

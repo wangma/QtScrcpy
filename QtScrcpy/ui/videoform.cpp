@@ -142,6 +142,28 @@ void VideoForm::initUI()
     m_fpsLabel->setMinimumWidth(100);
     m_fpsLabel->setStyleSheet(R"(QLabel {color: #00FF00;})");
 
+    // 弹幕字幕：作为渲染控件的子控件叠加在投屏画面上，
+    // 从点击“弹幕”开始计时，每秒刷新一次
+    QWidget *vw = videoWidget();
+    m_danmakuLabel = new QLabel(vw);
+    m_danmakuLabel->setAlignment(Qt::AlignCenter);
+    m_danmakuLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+    QFont danmakuFont;
+    danmakuFont.setPointSize(12);
+    danmakuFont.setBold(true);
+    m_danmakuLabel->setFont(danmakuFont);
+    m_danmakuLabel->setStyleSheet(R"(QLabel {color: #FFFFFF; background-color: rgba(0, 0, 0, 160); border-radius: 6px; padding: 4px 12px;})");
+    m_danmakuLabel->setText(QStringLiteral("Danmaku 00:00:00"));
+    m_danmakuLabel->hide();
+    layoutDanmakuLabel();
+
+    m_danmakuTimer.setInterval(1000);
+    connect(&m_danmakuTimer, &QTimer::timeout, this, &VideoForm::updateDanmakuText);
+    if (vw) {
+        // 画面尺寸变化（缩放窗口、旋转、首帧）时重新居中字幕
+        vw->installEventFilter(this);
+    }
+
     setMouseTracking(true);
     if (m_videoWidget) {
         m_videoWidget->setMouseTracking(true);
@@ -212,6 +234,67 @@ void VideoForm::showFPS(bool show)
         return;
     }
     m_fpsLabel->setVisible(show);
+}
+
+void VideoForm::startDanmaku()
+{
+    if (!m_danmakuLabel) {
+        return;
+    }
+    // 从本次点击开始重新计时
+    m_danmakuElapsed.start();
+    m_danmakuLabel->show();
+    m_danmakuLabel->raise();
+    updateDanmakuText();
+    m_danmakuTimer.start();
+}
+
+void VideoForm::stopDanmaku()
+{
+    m_danmakuTimer.stop();
+    m_danmakuElapsed.invalidate();
+    if (m_danmakuLabel) {
+        m_danmakuLabel->hide();
+    }
+}
+
+void VideoForm::updateDanmakuText()
+{
+    if (!m_danmakuLabel) {
+        return;
+    }
+
+    const qint64 totalSeconds = m_danmakuElapsed.isValid() ? m_danmakuElapsed.elapsed() / 1000 : 0;
+    const qint64 hours = totalSeconds / 3600;
+    const qint64 minutes = (totalSeconds % 3600) / 60;
+    const qint64 seconds = totalSeconds % 60;
+    m_danmakuLabel->setText(QStringLiteral("Danmaku %1:%2:%3")
+            .arg(hours, 2, 10, QLatin1Char('0'))
+            .arg(minutes, 2, 10, QLatin1Char('0'))
+            .arg(seconds, 2, 10, QLatin1Char('0')));
+    layoutDanmakuLabel();
+}
+
+void VideoForm::layoutDanmakuLabel()
+{
+    QWidget *vw = videoWidget();
+    if (!vw || !m_danmakuLabel) {
+        return;
+    }
+
+    m_danmakuLabel->adjustSize();
+    const int margin = 16;
+    const int x = (vw->width() - m_danmakuLabel->width()) / 2;
+    m_danmakuLabel->move(qMax(0, x), margin);
+    m_danmakuLabel->raise();
+}
+
+bool VideoForm::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::Resize && watched == videoWidget()) {
+        layoutDanmakuLabel();
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void VideoForm::updateRender(int width, int height, uint8_t* dataY, uint8_t* dataU, uint8_t* dataV, int linesizeY, int linesizeU, int linesizeV)
@@ -385,6 +468,8 @@ void VideoForm::showToolForm(bool show)
         m_toolForm = new ToolForm(this, ToolForm::AP_OUTSIDE_RIGHT);
         m_toolForm->setSerial(m_serial);
         connect(m_toolForm, &ToolForm::orientationSwitchRequested, this, &VideoForm::toggleDisplayOrientation);
+        connect(m_toolForm, &ToolForm::danmakuStartRequested, this, &VideoForm::startDanmaku);
+        connect(m_toolForm, &ToolForm::danmakuStopRequested, this, &VideoForm::stopDanmaku);
     }
     m_toolForm->move(pos().x() + geometry().width(), pos().y() + 30);
     m_toolForm->setVisible(show);

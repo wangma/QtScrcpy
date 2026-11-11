@@ -27,6 +27,10 @@ public:
 signals:
     // 请求切换主机的横竖屏显示（不改变手机）
     void orientationSwitchRequested();
+    // 请求在投屏画面上开始显示弹幕计时字幕
+    void danmakuStartRequested();
+    // 请求关闭投屏画面上的弹幕字幕
+    void danmakuStopRequested();
 
 protected:
     void mousePressEvent(QMouseEvent *event);
@@ -58,6 +62,8 @@ private slots:
     void on_groupControlBtn_clicked();
     void on_openScreenBtn_clicked();
     void on_clipboardBtn_clicked();
+    void on_danmakuBtn_clicked();
+    void on_closeDanmakuBtn_clicked();
 
 private:
     void initStyle();
