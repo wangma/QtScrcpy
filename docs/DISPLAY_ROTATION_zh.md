@@ -6,6 +6,8 @@
 
 关键点：**只旋转电脑上的窗口画面，不改变手机的任何设置**。手机仍然是原来的方向，`rotaion`/`accelerometer_rotation` 等系统设置不会被修改，也不会调用 `device->rotateDevice()`。
 
+> **状态（2026-12-07）**：已推送到 `camera-dev`，本分支编译验证通过，子模块补丁现在公开可达。真机功能复测（旋转、窗口比例、输入映射的实际会话验证）安排在 **2026-12-08** 进行；已验证 / 未验证项目见下方「测试结论」。
+
 ## 为什么需要
 
 默认情况下 QtScrcpy 的画面比例完全跟随视频帧方向：
@@ -127,9 +129,7 @@
 | `device/device.h/.cpp` | `setDisplayRotation()` 并转交 controller |
 | `include/QtScrcpyCore.h` | 对外暴露接口 |
 
-> 子模块 `QtScrcpyCore` 的上游仓库属于原作者，本仓库没有推送权限，因此子模块改动以补丁形式提供：
-> `docs/patches/qtscrcpycore-display-rotation.patch`
-> 应用方式见文末「子模块补丁」。
+> 子模块 `QtScrcpyCore` 已改为指向本项目的 fork（`wangma/QtScrcpyCore` 的 `display-rotation` 分支），这些改动可直接通过 `clone --recursive` 拉取；补丁文件仍保留作为离线兜底。详见文末「子模块来源」。
 
 ## 测试结论
 
@@ -162,16 +162,31 @@
 3. 横竖屏切换时窗口会按新比例重新计算尺寸（受屏幕尺寸限幅），不会保持原窗口宽度；
 4. Linux 下自动化输入注入（XTest）在窗口被其他全屏窗口遮挡时可能不生效，手动验证时请先激活投屏窗口。
 
-## 子模块补丁
+## 子模块来源
 
-由于 `QtScrcpy/QtScrcpyCore` 指向上游只读仓库，本次子模块改动未能直接推送，已导出为补丁：
+`QtScrcpy/QtScrcpyCore` 的 `.gitmodules` 已从上游只读仓库改为本项目的 fork，因此 `git clone --recursive` 与 CI 的 checkout 都能在无凭据的情况下拿到 `b2179d5`：
+
+```ini
+[submodule "QtScrcpy/QtScrcpyCore"]
+	path = QtScrcpy/QtScrcpyCore
+	url = https://github.com/wangma/QtScrcpyCore.git
+	branch = display-rotation
+```
+
+| 引用 | 提交 | 说明 |
+|---|---|---|
+| `wangma/QtScrcpyCore` `main` | `db8ccba` | 补丁 rebase 所基于的上游 `main` |
+| `wangma/QtScrcpyCore` `display-rotation` | `b2179d5` | 本分支锁定的提交（公开） |
+| `wangma/QtScrcpyCore` `display-rotation-legacy` | `8106244` | 上一版迭代，留作追溯 |
+
+补丁文件仍保留，作为无网络环境下的离线兜底：
 
 ```bash
 # 在仓库根目录、子模块已初始化的情况下
 git -C QtScrcpy/QtScrcpyCore apply ../../docs/patches/qtscrcpycore-display-rotation.patch
 ```
 
-若后续把我们自己的 `QtScrcpyCore` fork 配置为子模块远程，可直接在该分支上提交并更新主仓库的子模块指针。
+> 注意：子模块 url 改动后，已有克隆需要执行一次 `git submodule sync --recursive` 才会生效（`.git/config` 里存有旧的 url 覆盖项）。
 
 ## 相关文档
 

@@ -6,6 +6,8 @@ This fork (`camera-dev` branch) adds **host-side display rotation**: the mirrore
 
 The phone itself is **never** rotated by this feature - no `rotateDevice()` call, no change to `user_rotation` / `accelerometer_rotation`. Only the mirroring window is affected.
 
+> **Status (2026-12-07)**: pushed to `camera-dev`; the build is verified on this branch and the submodule patch is now publicly reachable. The on-device functional re-test (rotation, window ratio, input mapping in a live session) is scheduled for **2026-12-08** - see [Test results](#test-results) for what is verified and what is not.
+
 ## Why
 
 By default the window aspect ratio follows the video frame: a portrait phone produces a tall, narrow window that wastes most of a landscape monitor, while a portrait-locked phone in a landscape game produces a wide window.
@@ -95,12 +97,30 @@ Main repository (22 files, +551 / -68): `render/qyuvopenglwidget.*`, `render/met
 
 Submodule `QtScrcpyCore` (8 files, +76): `inputconvert/inputconvertbase.*`, `inputconvert/inputconvertgame.cpp`, `controller/controller.*`, `device/device.*`, `include/QtScrcpyCore.h`.
 
-The submodule points to the upstream repository, which is read-only for us, so those changes are shipped as a patch: `docs/patches/qtscrcpycore-display-rotation.patch`
+### Submodule source
+
+The submodule no longer points at the upstream repository. `.gitmodules` references our own fork, so a plain `git clone --recursive` (and CI checkout) resolves `b2179d5` without any credentials:
+
+```ini
+[submodule "QtScrcpy/QtScrcpyCore"]
+	path = QtScrcpy/QtScrcpyCore
+	url = https://github.com/wangma/QtScrcpyCore.git
+	branch = display-rotation
+```
+
+| Ref | Commit | Meaning |
+|---|---|---|
+| `wangma/QtScrcpyCore` `main` | `db8ccba` | upstream `main` the patch was rebased onto |
+| `wangma/QtScrcpyCore` `display-rotation` | `b2179d5` | the commit this branch pins, public |
+| `wangma/QtScrcpyCore` `display-rotation-legacy` | `8106244` | previous iteration, kept for reference |
+
+The patch file is still kept as an offline fallback for environments without network access:
 
 ```bash
 # from the repository root, submodule already initialised
 git -C QtScrcpy/QtScrcpyCore apply ../../docs/patches/qtscrcpycore-display-rotation.patch
 ```
+
 
 ## Test results
 
