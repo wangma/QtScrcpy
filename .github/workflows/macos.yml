@@ -55,11 +55,10 @@ jobs:
           version: ${{ matrix.qt-ver }}
           modules: qtmultimedia
           cached: ${{ steps.cache-qt.outputs.cache-hit }}
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           submodules: 'true'
-          ssh-key: ${{ secrets.BOT_SSH_KEY }}
       # 编译
       - name: Build MacOS
         env:
@@ -72,7 +71,7 @@ jobs:
         shell: bash
         id: get-version
         # ${ GITHUB_REF/refs\/tags\// }是linux shell ${}的变量替换语法
-        run: echo ::set-output name=version::${GITHUB_REF##*/}
+        run: echo "version=${GITHUB_REF##*/}" >> "$GITHUB_OUTPUT"
       # 打包
       - name: Package
         id: package
@@ -84,7 +83,7 @@ jobs:
           ci/mac/package_for_mac.sh
           mv ci/build/QtScrcpy.app ci/build/${{ env.publish_name }}.app
           mv ci/build/QtScrcpy.dmg ci/build/${{ env.publish_name }}.dmg
-          echo "::set-output name=package-name::${{ env.publish_name }}"
+          echo "package-name=${{ env.publish_name }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.package.outputs.package-name }}.zip

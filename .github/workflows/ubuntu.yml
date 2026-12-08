@@ -1,5 +1,6 @@
 name: Ubuntu
 on: 
+  workflow_dispatch:
   push:
     paths:
       - 'QtScrcpy/**'
@@ -34,11 +35,10 @@ jobs:
         run: |
           apt-get update
           apt-get install -y git ca-certificates sudo
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           submodules: 'true'
-          ssh-key: ${{ secrets.BOT_SSH_KEY }}
       - name: Install system dependencies
         run: |
           apt-get update
@@ -106,7 +106,7 @@ jobs:
       - name: Get the version
         shell: bash
         id: get-version
-        run: echo ::set-output name=version::${GITHUB_REF##*/}
+        run: echo "version=${GITHUB_REF##*/}" >> "$GITHUB_OUTPUT"
       - name: Package AppImage
         shell: bash
         env:
