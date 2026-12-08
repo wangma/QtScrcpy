@@ -1,6 +1,8 @@
 # 发布 Release / 启用 CI 的操作手册
 
-本仓库（`wangma/QtScrcpy`，public fork）目前**没有发布过任何 Release**，且 **Actions 处于关闭状态**（`GET /repos/wangma/QtScrcpy/actions/workflows` 返回 `total_count: 0`）。这两件事都需要仓库所有者的凭据；下面的步骤只需做一次，之后长期可用。
+本仓库（`wangma/QtScrcpy`，public fork）的 **Release `v4.2.1-camera-dev.1` 已于 2026-12-08 发布**，Actions 也已启用；本手册保留为「换机 / token 过期 / 再发一版」时的操作流程，只需按需重做对应步骤。
+
+> 2026-12-08 实测记录：细粒度 PAT 只给 `Contents: R/W` 时，Release 可正常创建；但 `GET /actions/workflows` 会返回空列表（`total_count: 0`，不报错）、`POST .../dispatches` 返回 `403 Resource not accessible by personal access token`。需要补 `Actions: Read and write`。
 
 ## 一、准备一个长期可用的 token
 
@@ -20,7 +22,8 @@
 2. **Repository access** → *Only select repositories* → 只选 `wangma/QtScrcpy`；
 3. **Repository permissions**：
    - **Contents**：`Read and write` —— 创建 Release 需要（官方文档：`POST /repos/{owner}/{repo}/releases` 要求 Contents(write)）；
-   - **Administration**：`Read and write` —— 启用/修改 Actions 需要（官方文档：`PUT /repos/{owner}/{repo}/actions/permissions` 要求 Administration(write)）；
+   - **Administration**：`Read and write` —— 启用/修改 Actions 开关需要（官方文档：`PUT /repos/{owner}/{repo}/actions/permissions` 要求 Administration(write)）；
+   - **Actions**：`Read and write` —— 列出 workflow 与手动触发（`POST /actions/workflows/{id}/dispatches`）需要。**缺这项时列表返回空 `total_count: 0`（不报错），触发返回 403**；
 4. 生成后复制 `github_pat_...`。
 
 ## 二、把 token 存到本机（不进 shell 历史、不进聊天记录）
@@ -58,6 +61,8 @@ bash scripts/release/enable-actions.sh --dispatch   # 启用并在 camera-dev �
 ```
 
 > 目前 `camera-dev` 分支上的 `ubuntu.yml` 已加 `workflow_dispatch`，所以 `--dispatch` 可以直接触发；`WORKFLOW_FILE` 可用环境变量覆盖，`REF` 默认 `camera-dev`。
+>
+> **`--dispatch` 要求 token 带 `Actions: Read and write`**（经典 PAT：`repo` + `workflow`）。只给 `Contents` 时 Release 能发、CI 触发不了（403）。细粒度 PAT 是可以直接**编辑权限**的，改完 token 字符串不变，`~/.config/qtcsrcpy/gh_token` 不用动。
 
 等价的网页操作：仓库页 → **Actions** → 顶部横幅 *I understand my workflows, go ahead and enable them* → 左侧选 **Ubuntu** → **Run workflow** → 选分支 `camera-dev` → **Run**。
 
@@ -76,5 +81,6 @@ bash scripts/release/enable-actions.sh --dispatch   # 启用并在 camera-dev �
 | `发布失败: Bad credentials` | token 错误、已过期或被撤销 → 重新生成并覆盖 `~/.config/qtcsrcpy/gh_token` |
 | `发布失败: Not Found` | token 没有该仓库权限（细粒度未勾选此仓库，或经典 PAT 未勾 `repo`） |
 | `发布失败: already_exists` | 该标签已有 Release，到网页 Releases 页面编辑即可 |
-| `Resource not accessible by personal access token`（enable-actions） | 细粒度 PAT 缺 `Administration: write`，或用了非所有者账号的 token |
+| `Resource not accessible by personal access token`（enable-actions） | 细粒度 PAT 缺 `Administration: write`（改开关）或缺 `Actions: write`（触发 workflow）；用了非所有者账号的 token 也会如此 |
+| `workflows 数量: 0` 但分支上确有 `.github/workflows` | 多半是 token 缺 `Actions: Read`：GitHub 对这种读取返回**空列表**而非报错。补 `Actions: Read and write` 后重跑（细粒度 PAT 改权限**不需要**换 token 字符串） |
 | CI 里 `checkout` 报 submodule 无权限 | 已修复：workflow 不再依赖 `secrets.BOT_SSH_KEY`，子模块为公开仓库 |

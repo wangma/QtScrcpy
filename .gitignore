@@ -17,3 +17,6 @@ Info_Mac.plist
 /ci/build_temp
 /ai-use/
 /.clinerules/
+
+# 临时备份
+*.bak

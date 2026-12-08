@@ -58,6 +58,19 @@ except Exception:
     echo "已认证账号: $(echo "$who" | python3 -c 'import json,sys; print(json.load(sys.stdin)["login"])')"
 }
 
+# 从 API 响应里提取错误信息；正常响应（无 message 字段）输出空字符串
+# 用法：ERR="$(api_error_message "$RESPONSE")"
+api_error_message() {
+    echo "${1:-}" | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    print("无法解析的响应"); raise SystemExit
+if isinstance(d, dict) and "message" in d:
+    print(d["message"])' 2>/dev/null
+}
+
 # api METHOD PATH [JSON_BODY]
 api() {
     local method="$1" path="$2" body="${3:-}"
