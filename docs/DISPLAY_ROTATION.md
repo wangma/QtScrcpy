@@ -6,7 +6,7 @@ This fork (`camera-dev` branch) adds **host-side display rotation**: the mirrore
 
 The phone itself is **never** rotated by this feature - no `rotateDevice()` call, no change to `user_rotation` / `accelerometer_rotation`. Only the mirroring window is affected.
 
-> **Status (2026-12-07)**: pushed to `camera-dev`; the build is verified on this branch and the submodule patch is now publicly reachable. The on-device functional re-test (rotation, window ratio, input mapping in a live session) is scheduled for **2026-12-08** - see [Test results](#test-results) for what is verified and what is not.
+> **Status (2026-12-08): final stable release.** The on-device acceptance test has passed (vivo S10 / Android 13: host-side rotation, window ratio, click / long-press / swipe accuracy, game-mode aim and warp bounds). The version anchor is the tag `v4.2.1-camera-dev.1` (main repo `76bace9` + submodule `b2179d5`) - see [Stable baseline](#stable-baseline); per-item results are in [Test results](#test-results).
 
 ## Why
 
@@ -124,7 +124,7 @@ git -C QtScrcpy/QtScrcpyCore apply ../../docs/patches/qtscrcpycore-display-rotat
 
 ## Test results
 
-Environment: Orange Pi 5 Plus (RK3588 / aarch64, Ubuntu 22.04), Qt 5.15, X11, vivo S10 (1080x2400, portrait locked), Release build, `camera-dev` branch.
+Environment: Orange Pi 5 Plus (RK3588 / aarch64, Ubuntu 22.04), Qt 5.15, X11, vivo S10 (V2121A, OriginOS / Android 13, 1080x2400, portrait locked), Release build, `camera-dev` branch. On-device acceptance: 2026-12-07 (build / rotation / ratio / persistence) and **2026-12-08 (input mapping / game mode, passed)**.
 
 | Case | Expected | Observed | Result |
 |---|---|---|---|
@@ -136,8 +136,8 @@ Environment: Orange Pi 5 Plus (RK3588 / aarch64, Ubuntu 22.04), Qt 5.15, X11, vi
 | Invalid config value | no crash | clamped with `qBound(0, v, 2)` | ✅ (code review) |
 | flex display / camera mode | no rotation, button hidden | falls back to `FollowVideo` and hides the button | ✅ (code review) |
 | Window geometry restore | restored according to display orientation | uses `isDisplayPortrait()` | ✅ (code review) |
-| Click / long-press / swipe accuracy | tap lands where clicked | not verified point by point (automated X11 injection limits); mapping and `inputShowSize()` are implemented as a pair | ⚠️ manual check pending |
-| Game mode aim and warp bounds | direction and bounds stay correct | `displayDeltaToScreenDelta()` implemented, not verified item by item | ⚠️ manual check pending |
+| Click / long-press / swipe accuracy | tap lands where clicked | manual on-device acceptance on 2026-12-08: after a 90° rotation, clicks, long presses and drag-swipes land exactly where the picture shows | ✅ |
+| Game mode aim and warp bounds | direction and bounds stay correct | manual on-device acceptance on 2026-12-08: mouse aim direction is correct, warp-back at the window edge does not drift | ✅ |
 
 ### Known limitations
 
@@ -145,6 +145,29 @@ Environment: Orange Pi 5 Plus (RK3588 / aarch64, Ubuntu 22.04), Qt 5.15, X11, vi
 2. flex display and camera mode do not support host-side rotation;
 3. toggling recomputes the window size from the display ratio (subject to the screen-size limits) instead of keeping the previous window width;
 4. under Linux, XTest-injected input may be ignored while another full-screen window covers the mirroring window - activate the mirroring window before testing.
+
+## Stable baseline
+
+Frozen on **2026-12-08** (on-device acceptance passed; this tag on `camera-dev` is the final stable release).
+
+| Item | Value |
+|---|---|
+| Tag | `v4.2.1-camera-dev.1` |
+| Main repo | `wangma/QtScrcpy` `camera-dev` @ `76bace9` |
+| Submodule | `wangma/QtScrcpyCore` `display-rotation` @ `b2179d5` |
+| Build | `bash scripts/linux/build.sh` (Release, `EXIT=0`) |
+| Artifact | `output/x64/Release/QtScrcpy`, 1 790 072 bytes, sha256 `bc2f2cc11312fe606a4d2bededdc47fe9abb4fab65df41c4730caa74ba4aeb53` |
+| Device | vivo S10 `3138598087000BR` (V2121A / Android 13 / OriginOS), 1080x2400 |
+
+Reproduce:
+
+```bash
+git clone --recursive https://github.com/wangma/QtScrcpy.git
+cd QtScrcpy && git checkout v4.2.1-camera-dev.1
+bash scripts/linux/build.sh
+```
+
+> On aarch64 hosts such as the Orange Pi, an `adb` failing with `cannot execute binary file` means `output/x64/Release/adb` has to be replaced with the aarch64 build (`build.sh` does not do this yet - see [ADB troubleshooting](ORANGEPI_ADB_TROUBLESHOOTING.md)); the board's `usbdevice.service` `adbd` occupies `127.0.0.1:5037`, so use `ANDROID_ADB_SERVER_PORT=5038` when needed.
 
 ## See also
 

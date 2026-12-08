@@ -6,7 +6,7 @@
 
 关键点：**只旋转电脑上的窗口画面，不改变手机的任何设置**。手机仍然是原来的方向，`rotaion`/`accelerometer_rotation` 等系统设置不会被修改，也不会调用 `device->rotateDevice()`。
 
-> **状态（2026-12-07）**：已推送到 `camera-dev`，本分支编译验证通过，子模块补丁现在公开可达。真机功能复测（旋转、窗口比例、输入映射的实际会话验证）安排在 **2026-12-08** 进行；已验证 / 未验证项目见下方「测试结论」。
+> **状态（2026-12-08）：最终稳定版本。** 真机功能验收已通过（vivo S10 / Android 13：主机侧旋转、窗口比例、点击 / 长按 / 滑动坐标、游戏模式瞄准与 warp 边界）。版本锚点为标签 `v4.2.1-camera-dev.1`（主仓 `76bace9` + 子模块 `b2179d5`），详见「[稳定版本基线](#稳定版本基线)」；逐项结论见「[测试结论](#测试结论)」。
 
 ## 为什么需要
 
@@ -133,7 +133,7 @@
 
 ## 测试结论
 
-测试环境：Orange Pi 5 Plus（RK3588 / aarch64，Ubuntu 22.04）、Qt 5.15、X11、vivo S10（OriginOS，1080×2400 竖屏，锁定竖屏 `user_rotation=0`），QtScrcpy `camera-dev` 分支，Release 构建。
+测试环境：Orange Pi 5 Plus（RK3588 / aarch64，Ubuntu 22.04）、Qt 5.15、X11、vivo S10（V2121A，OriginOS / Android 13，1080×2400 竖屏，锁定竖屏 `user_rotation=0`），QtScrcpy `camera-dev` 分支，Release 构建。真机验收日期：2026-12-07（编译 / 旋转 / 比例 / 持久化）与 **2026-12-08（输入映射 / 游戏模式，验收通过）**。
 
 ### 编译
 
@@ -152,8 +152,8 @@
 | 配置文件容错 | 非法值不崩溃 | 读取时 `qBound(0, v, 2)` | ✅（代码审查） |
 | flex display / camera 模式 | 不旋转、按钮隐藏 | 代码路径判断优先回落 `FollowVideo` 并隐藏按钮 | ✅（代码审查） |
 | 窗口几何恢复 | 旋转后重启仍按显示方向恢复窗口大小 | 使用 `isDisplayPortrait()` 判断 | ✅（代码审查） |
-| 点击 / 长按 / 滑动坐标精度 | 画面上点哪手机就响应哪 | 受远程桌面自动化注入限制，未逐点核对；映射公式与 `inputShowSize()` 已配套实现 | ⚠️ 待人工复核 |
-| 游戏模式瞄准与 warp 边界 | 旋转后鼠标方向、边界不偏移 | `displayDeltaToScreenDelta()` 已实现，未做逐项人工验证 | ⚠️ 待人工复核 |
+| 点击 / 长按 / 滑动坐标精度 | 画面上点哪手机就响应哪 | 2026-12-08 真机手动验收：旋转 90° 后点击、长按、拖拽滑动的落点与画面一致 | ✅ |
+| 游戏模式瞄准与 warp 边界 | 旋转后鼠标方向、边界不偏移 | 2026-12-08 真机手动验收：鼠标瞄准方向正确，移出窗口后的 warp 回边不偏移 | ✅ |
 
 ### 已知限制
 
@@ -187,6 +187,29 @@ git -C QtScrcpy/QtScrcpyCore apply ../../docs/patches/qtscrcpycore-display-rotat
 ```
 
 > 注意：子模块 url 改动后，已有克隆需要执行一次 `git submodule sync --recursive` 才会生效（`.git/config` 里存有旧的 url 覆盖项）。
+
+## 稳定版本基线
+
+定版日期：**2026-12-08**（真机验收通过，此后 `camera-dev` 上的该标签即为最终稳定版本）。
+
+| 项目 | 值 |
+|---|---|
+| 版本标签 | `v4.2.1-camera-dev.1` |
+| 主仓库 | `wangma/QtScrcpy` `camera-dev` @ `76bace9` |
+| 子模块 | `wangma/QtScrcpyCore` `display-rotation` @ `b2179d5` |
+| 编译 | `bash scripts/linux/build.sh`（Release，`EXIT=0`） |
+| 产物 | `output/x64/Release/QtScrcpy`，1 790 072 字节，sha256 `bc2f2cc11312fe606a4d2bededdc47fe9abb4fab65df41c4730caa74ba4aeb53` |
+| 真机 | vivo S10 `3138598087000BR`（V2121A / Android 13 / OriginOS），1080×2400 |
+
+复现方式：
+
+```bash
+git clone --recursive https://github.com/wangma/QtScrcpy.git
+cd QtScrcpy && git checkout v4.2.1-camera-dev.1
+bash scripts/linux/build.sh
+```
+
+> 在 Orange Pi 等 aarch64 主机上，若 `adb` 报 `cannot execute binary file`，需把 `output/x64/Release/adb` 替换为 aarch64 版（`build.sh` 暂未自动处理，参见 [ADB 排查记录](ORANGEPI_ADB_TROUBLESHOOTING.md)）；板载 `usbdevice.service` 的 `adbd` 会占用 `127.0.0.1:5037`，必要时用 `ANDROID_ADB_SERVER_PORT=5038` 绕开。
 
 ## 相关文档
 
