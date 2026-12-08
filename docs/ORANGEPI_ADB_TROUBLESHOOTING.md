@@ -65,6 +65,34 @@ Version 33.0.3-
 
 Orange Pi 5 Plus 的 USB 3.0 端口在连接 vivo S10 时存在兼容性问题：`lsusb` 能列出设备，但 `dmesg` 无枚举日志、`lsusb -v` 无法读取接口，导致 ADB 握手始终 `offline`。更换 USB 2.0 端口、数据线、禁用 `brltty` 均未解决。**最终放弃 USB，改用无线 ADB**。
 
+## 伪设备 `emulator-5554`（板载 adbd 被当成模拟器）
+
+现象：`adb devices` 和 QtScrcpy 设备列表里多出一台 `emulator-5554`，可以选中，但一连接就失败（scrcpy server 起不来）。
+
+判断它是不是真机，一条命令即可：
+
+```bash
+adb -s emulator-5554 shell 'uname -n; uname -m; ls /system/bin/app_process'
+```
+
+若输出的是**主机名**（例如 `orangepi5plus` / `aarch64`）且 `app_process` 不存在，说明它是**这台电脑自己**，不是手机、也不是模拟器。
+
+成因（Orange Pi 5 Plus / Ubuntu 22.04 实测）：
+
+1. BSP 自带 `usbdevice.service`（`/lib/systemd/system/usbdevice.service`，`ExecStart=/usr/bin/usbdevice start`）会拉起 `/usr/bin/adbd`（来自包 `orangepi-bsp-cli-orangepi5plus`），监听 `0.0.0.0:5555` 与 `127.0.0.1:5037`；
+2. adb server 内置“模拟器扫描器”，会周期性探测 `localhost:5555~5585`；按 AOSP 约定 adb 端口 `5555` 对应的 console 端口是 `5554`，于是这台主机被登记成 `emulator-5554`；
+3. QtScrcpy 只保留 `adb devices` 中状态严格为 `device` 的行（`QtScrcpyCore/src/adb/adbprocessimpl.cpp:146`），本机 adbd 恰好是 `device` 状态，所以被列出来。
+
+处置方式（按侵入程度递增）：
+
+| 方式 | 命令 | 说明 |
+|---|---|---|
+| 忽略 | — | 它永远连不上手机，不影响真机，只是列表多一行 |
+| 临时断开 | `adb disconnect emulator-5554` | 下一次扫描（数秒）后又会出现 |
+| 彻底移除 | `sudo systemctl disable --now usbdevice.service` | 同时释放 `5037` 与 `5555`；注意这是 BSP 的 USB gadget 总开关（可能带 RNDIS 网卡 / U 盘模式），确认不依赖后再关 |
+
+关闭 gadget 之后 `adb` 默认 `5037` 即可正常使用，不再需要 `ANDROID_ADB_SERVER_PORT=5038`。
+
 ## 无线 ADB 配对流程
 
 ### 前提
@@ -120,6 +148,9 @@ adb connect <手机IP>:<新连接端口>
 
 ## 相关脚本
 
+- `scripts/linux/run.sh`：一键启动（自动处理 5037 端口冲突与 adb 架构）
 - `scripts/linux/install-adb.sh`：从本仓库安装 adb 到 `/usr/local/bin`
+- `scripts/linux/install-udev-rules.sh`：安装 Android USB udev 规则（解决 `no permissions`）
+- `scripts/linux/51-android.rules`：udev 规则内容（vivo / Google / Xiaomi / Samsung / Huawei / OPPO）
 - `scripts/linux/wifi-adb.sh`：一键无线连接
-- `scripts/linux/build.sh`：增量编译
+- `scripts/linux/build.sh`：增量编译，并按主机架构把正确的 adb 放进 `output/x64/Release/`

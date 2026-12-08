@@ -250,9 +250,13 @@ Test results (Orange Pi 5 Plus / aarch64, vivo S10 portrait-locked, Release buil
 | Portrait phone + force landscape | window 960x429 (~2400x1080), picture rotated 90 degrees clockwise |
 | `Ctrl+Shift+R` toggles landscape/portrait | window toggles between 960x429 and 380x849 |
 | Orientation kept after restart | `DisplayOrientation=2` persisted in `userdata.ini` and restored |
-| Click / long-press / swipe accuracy, game-mode aim | mapping implemented, manual verification still pending |
+| Click / long-press / swipe accuracy, game-mode aim | verified on device (2026-12-08): taps, long presses and drag-swipes land correctly; game-mode aim direction and warp bounds stay correct |
 
 See [docs/DISPLAY_ROTATION.md](docs/DISPLAY_ROTATION.md) for the design, the full changed-file list and the complete test log.
+
+**Stable release**: this feature ships in the tagged release [`v4.2.1-camera-dev.1`](../../releases/tag/v4.2.1-camera-dev.1) (on-device acceptance passed on 2026-12-08) - see [release notes](docs/release-notes/v4.2.1-camera-dev.1.md).
+
+Linux / aarch64 helper scripts: `bash scripts/linux/build.sh` (incremental build, installs the correct `adb` for the host arch), `bash scripts/linux/run.sh` (start, works around the `5037` port clash with a board-level `adbd`), `bash scripts/linux/install-udev-rules.sh` (fixes `adb devices` showing `no permissions`).
 
 ## Shortcuts
 

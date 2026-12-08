@@ -16,6 +16,16 @@ adb server version (41) doesn't match this client (39); killing...
 ## 手机通过数据线连接电脑，刷新设备列表以后，没有任何设备出现
 随便下载一个手机助手，尝试连接成功以后，再用QtScrcpy刷新设备列表连接
 
+## 设备列表里出现 emulator-5554，但连接失败
+那通常是**电脑自己**，不是手机也不是模拟器（常见于自带 adbd 的开发板，例如 Orange Pi 的 `usbdevice.service`）。
+判断方法：
+
+```bash
+adb -s emulator-5554 shell 'uname -n; uname -m; ls /system/bin/app_process'
+```
+
+输出主机名、且 `app_process` 不存在即可确认。忽略即可；要彻底移除见 [ADB 排查记录](ORANGEPI_ADB_TROUBLESHOOTING.md) 中的「伪设备 emulator-5554」。
+
 # 控制问题
 ## 可以看到画面，但无法控制
 有些手机(小米等手机)需要额外打开控制权限，检查是否USB调试里打开了允许模拟点击
